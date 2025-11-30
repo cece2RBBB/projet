@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Étude de cas – Partie 3 : Modèle DuPont (TUI vs Booking vs Expedia)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --bg-card: #ffffff;
+      --accent: #2155cd;
+      --accent-soft: #e1e9ff;
+      --text-main: #1f2933;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    .page {
+      max-width: 1000px;
+      margin: 2rem auto;
+      padding: 0 1.5rem 3rem;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      margin: 0;
+      color: var(--accent);
+    }
+
+    header h2 {
+      font-size: 1.1rem;
+      margin: 0.4rem 0 0;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      margin-top: 0.7rem;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      margin-top: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    h4 {
+      font-size: 1rem;
+      margin-top: 1.3rem;
+      margin-bottom: 0.4rem;
+    }
+
+    p {
+      margin: 0.4rem 0;
+    }
+
+    ul {
+      padding-left: 1.2rem;
+      margin: 0.4rem 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: 0.75rem;
+      padding: 1.1rem 1.25rem;
+      border: 1px solid var(--border);
+      margin: 1rem 0;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.03);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.07);
+    }
+
+    .card-title {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.8rem 0;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      padding: 0.55rem 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead {
+      background: #eef2ff;
+    }
+
+    th {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    table tbody tr {
+      transition: background 0.25s ease;
+    }
+
+    table tbody tr:hover {
+      background: #f1f5ff;
+    }
+
+    .formula {
+      background: #f9fafb;
+      border-radius: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px dashed #d1d5db;
+      font-size: 0.9rem;
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+
+    .highlight {
+      background: #ecfdf3;
+      border-left: 4px solid #16a34a;
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.9rem;
+      margin-top: 0.4rem;
+    }
+
+    .section-toggle {
+      margin-top: 1.5rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.8rem 1rem;
+      cursor: pointer;
+      background: #f9fafb;
+    }
+
+    .section-header h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .section-header span {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .section-content {
+      padding: 0.8rem 1rem 1rem;
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: max-height 0.45s ease, opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .section-toggle.open .section-content {
+      max-height: 1000px;
+      opacity: 1;
+      transform: translateY(0px);
+    }
+
+    .section-toggle.open .section-header span {
+      transform: rotate(90deg);
+    }
+
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    header h1,
+    header h2,
+    .badge {
+      opacity: 0;
+      animation: introFade 1.2s ease forwards;
+    }
+
+    header h2 {
+      animation-delay: 0.3s;
+    }
+
+    .badge {
+      animation-delay: 0.6s;
+    }
+
+    @keyframes introFade {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    footer {
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <header>
+      <h1>Étude de cas – Partie 3</h1>
+      <h2>Analyse DuPont : TUI Group vs Booking Holdings vs Expedia Group</h2>
+      <div class="badge">📊 Analyse financière – niveau Master</div>
+    </header>
+
+    <!-- 3.1 Objectif -->
+    <section class="fade-in">
+      <h3>3.1. Objectif de l’analyse</h3>
+      <p>
+        Dans cette partie, nous évaluons la performance financière du groupe <strong>TUI</strong> et nous la comparons à celle de
+        deux concurrents majeurs : <strong>Booking Holdings</strong> et <strong>Expedia Group</strong>.
+      </p>
+      <p>
+        Pour cela, nous utilisons le <strong>modèle DuPont</strong>, qui décompose la rentabilité des capitaux propres (ROE)
+        en trois éléments : la marge nette, la rotation des actifs et le levier financier.
+      </p>
+      <p>
+        L’objectif est de comprendre <strong>d’où vient la performance de TUI</strong> et en quoi elle diffère de celle
+        de ses principaux concurrents.
+      </p>
+    </section>
+
+    <!-- 3.2 Choix concurrents -->
+    <section class="card fade-in">
+      <div class="card-title">3.2. Choix des concurrents et justification</div>
+      <h4>Booking Holdings</h4>
+      <p>
+        Booking Holdings est le leader mondial des plateformes de réservation (Booking.com, Agoda, Kayak…).
+        Son modèle est <strong>100&nbsp;% digital</strong> et <strong>asset-light</strong>, avec très peu d’actifs physiques.
+        Il est en concurrence directe avec TUI sur la <strong>distribution</strong> de voyages et la captation de la demande.
+      </p>
+
+      <h4>Expedia Group</h4>
+      <p>
+        Expedia Group est le deuxième grand acteur mondial des agences de voyage en ligne (Expedia, Hotels.com, Vrbo…).
+        Son modèle est proche de celui de Booking, mais avec une rentabilité plus faible et une structure de coûts différente.
+      </p>
+
+      <p>
+        Ce trio permet donc de comparer <strong>TUI</strong> à :
+      </p>
+      <ul>
+        <li>un acteur intégré avec de nombreux actifs (TUI),</li>
+        <li>un acteur digital très rentable (Booking),</li>
+        <li>un autre acteur digital important mais moins performant (Expedia).</li>
+      </ul>
+    </section>
+
+    <!-- 3.3 Modèle DuPont -->
+    <section class="fade-in">
+      <h3>3.3. Présentation du modèle DuPont</h3>
+      <p>
+        Le modèle DuPont permet de décomposer la rentabilité des capitaux propres (<em>Return on Equity</em>, ROE) en trois composantes.
+      </p>
+      <div class="formula">
+        <p><strong>ROE = Marge nette × Rotation des actifs × Levier financier</strong></p>
+        <p><strong>Marge nette</strong> = Résultat net / Chiffre d’affaires</p>
+        <p><strong>Rotation des actifs</strong> = Chiffre d’affaires / Total des actifs</p>
+        <p><strong>Levier financier</strong> = Total des actifs / Capitaux propres</p>
+      </div>
+      <p class="note">
+        Ce modèle aide à voir si la performance d’une entreprise vient surtout de ses
+        <strong>marges</strong>, de l’<strong>utilisation de ses actifs</strong>, ou de son
+        <strong>niveau d’endettement</strong>.
+      </p>
+    </section>
+
+    <!-- 3.4 Données -->
+    <section class="section-toggle open fade-in">
+      <div class="section-header">
+        <h3>3.4. Données financières utilisées (exercice 2024)</h3>
+        <span>&#9654;</span>
+      </div>
+      <div class="section-content">
+        <p>
+          Les données ci-dessous sont des ordres de grandeur issus des rapports annuels et publications financières
+          des entreprises (montants arrondis).
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Entreprise</th>
+              <th>Chiffre d’affaires</th>
+              <th>Résultat net</th>
+              <th>Total des actifs</th>
+              <th>Capitaux propres</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>TUI Group</strong></td>
+              <td>23,2&nbsp;Mds&nbsp;€</td>
+              <td>0,507&nbsp;Md&nbsp;€</td>
+              <td>16,95&nbsp;Mds&nbsp;€</td>
+              <td>1,88&nbsp;Md&nbsp;€</td>
+            </tr>
+            <tr>
+              <td><strong>Booking Holdings</strong></td>
+              <td>21,3&nbsp;Mds&nbsp;€</td>
+              <td>5,29&nbsp;Mds&nbsp;€</td>
+              <td>21,2&nbsp;Mds&nbsp;€</td>
+              <td>2,6&nbsp;Mds&nbsp;€</td>
+            </tr>
+            <tr>
+              <td><strong>Expedia Group</strong></td>
+              <td>10,7&nbsp;Mds&nbsp;€</td>
+              <td>0,72&nbsp;Md&nbsp;€</td>
+              <td>19,3&nbsp;Mds&nbsp;€</td>
+              <td>4,5&nbsp;Mds&nbsp;€</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">
+          Les montants pour Booking et Expedia sont convertis approximativement en euros à partir des données en
+          dollars, afin de pouvoir comparer les ordres de grandeur.
+        </p>
+      </div>
+    </section>
+
+    <!-- 3.5 Résultats DuPont -->
+    <section class="fade-in">
+      <h3>3.5. Calculs DuPont</h3>
+
+      <h4>3.5.1. Ratios intermédiaires</h4>
+      <table>
+        <thead>
+          <tr>
+            <th>Entreprise</th>
+            <th>Marge nette</th>
+            <th>Rotation des actifs</th>
+            <th>Levier financier</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>TUI Group</strong></td>
+            <td>2,18&nbsp;%</td>
+            <td>1,37</td>
+            <td>9,02</td>
+          </tr>
+          <tr>
+            <td><strong>Booking Holdings</strong></td>
+            <td>24,8&nbsp;%</td>
+            <td>1,00</td>
+            <td>8,15</td>
+          </tr>
+          <tr>
+            <td><strong>Expedia Group</strong></td>
+            <td>6,7&nbsp;%</td>
+            <td>0,55</td>
+            <td>4,29</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4>3.5.2. ROE (résultat DuPont)</h4>
+      <table>
+        <thead>
+          <tr>
+            <th>Entreprise</th>
+            <th>ROE (approx.)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>TUI Group</strong></td>
+            <td>≈ 27&nbsp;%</td>
+          </tr>
+          <tr>
+            <td><strong>Booking Holdings</strong></td>
+            <td>≈ 203&nbsp;%</td>
+          </tr>
+          <tr>
+            <td><strong>Expedia Group</strong></td>
+            <td>≈ 16&nbsp;%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p class="note">
+        Ces valeurs sont des approximations, mais elles sont suffisantes pour comparer les niveaux de performance et les
+        différences entre modèles économiques.
+      </p>
+    </section>
+
+    <!-- 3.6 Analyse -->
+    <section class="card fade-in">
+      <div class="card-title">3.6. Analyse des résultats</div>
+
+      <h4>1) Marge nette</h4>
+      <p>
+        <strong>Booking</strong> affiche une marge nette très élevée (près de 25&nbsp;%), ce qui reflète un modèle
+        <strong>asset-light</strong> avec peu de coûts fixes. Chaque transaction génère beaucoup de valeur.
+      </p>
+      <p>
+        <strong>Expedia</strong> a une marge plus faible (environ 6,7&nbsp;%), ce qui reste correcte pour une OTA, mais nettement
+        en dessous de Booking. Cela peut s’expliquer par une structure de coûts différente et une rentabilité moindre
+        sur certaines activités.
+      </p>
+      <p>
+        <strong>TUI</strong> a une marge nette très faible (environ 2,2&nbsp;%), ce qui traduit des coûts fixes importants :
+        flotte aérienne, hôtels, croisières, personnel, etc.
+      </p>
+
+      <h4>2) Rotation des actifs</h4>
+      <p>
+        La rotation des actifs de TUI (1,37) indique que chaque euro d’actif génère 1,37&nbsp;€ de chiffre d’affaires.
+        C’est un niveau correct pour un groupe fortement intégré.
+      </p>
+      <p>
+        Chez Booking, la rotation est proche de 1, ce qui est lié au fait que ses actifs sont surtout immatériels
+        (marque, technologie, goodwill).
+      </p>
+      <p>
+        Pour Expedia, la rotation est plus faible (≈ 0,55), ce qui suggère une utilisation moins efficace des actifs ou une
+        structure de bilan plus lourde.
+      </p>
+
+      <h4>3) Levier financier</h4>
+      <p>
+        <strong>TUI</strong> présente un levier financier très élevé (≈ 9). Cela signifie que l’entreprise finance une grande
+        partie de ses actifs par la dette. Le ROE de TUI est donc en partie “dopé” par l’endettement.
+      </p>
+      <p>
+        <strong>Booking</strong> a aussi un levier important (≈ 8,15), mais sa forte marge permet d’absorber ce niveau de
+        leverage.
+      </p>
+      <p>
+        <strong>Expedia</strong> a un levier plus modéré (≈ 4,29), ce qui limite son risque financier, mais réduit aussi
+        l’effet de levier sur son ROE.
+      </p>
+
+      <h4>4) Synthèse sur le ROE</h4>
+      <div class="highlight">
+        <p>
+          <strong>Booking</strong> obtient un ROE exceptionnel grâce à la combinaison d’une marge très élevée et d’un levier
+          important. <strong>TUI</strong> affiche un ROE “correct” uniquement grâce à un levier élevé, alors que sa marge est faible.
+          <strong>Expedia</strong>, avec une marge moyenne, une rotation faible et un levier modéré, reste en retrait.
+        </p>
+      </div>
+    </section>
+
+    <!-- 3.7 Lien avec les business models -->
+    <section class="fade-in">
+      <h3>3.7. Lien avec les business models</h3>
+      <p>
+        Les résultats du modèle DuPont sont cohérents avec les business models des trois entreprises :
+      </p>
+      <ul>
+        <li>
+          <strong>Booking Holdings</strong> : modèle de plateforme numérique, peu d’actifs physiques, forte intensité en
+          technologie et marketing. La performance vient surtout de la <strong>marge nette</strong>, très élevée.
+        </li>
+        <li>
+          <strong>Expedia Group</strong> : modèle proche de Booking, mais moins efficace. La marge est plus faible,
+          la rotation des actifs aussi. Cela se traduit logiquement par un ROE plus bas.
+        </li>
+        <li>
+          <strong>TUI Group</strong> : modèle intégré (compagnies aériennes, hôtels, croisières, tours). Il donne un fort
+          contrôle sur l’offre, mais entraîne des coûts fixes élevés. La rentabilité vient ici beaucoup du
+          <strong>levier financier</strong> plutôt que de la performance opérationnelle pure.
+        </li>
+      </ul>
+      <p>
+        Pour TUI, le principal enjeu stratégique est d’<strong>améliorer sa marge</strong> (par exemple via la montée en gamme,
+        la digitalisation et l’optimisation des coûts) et de <strong>réduire progressivement sa dépendance à la dette</strong>.
+      </p>
+    </section>
+
+    <!-- 3.8 Conclusion -->
+    <section class="fade-in">
+      <h3>3.8. Conclusion</h3>
+      <p>
+        L’analyse DuPont montre clairement que les modèles <strong>asset-light</strong> comme ceux de Booking et, dans une moindre
+        mesure, d’Expedia, sont structurellement plus rentables que le modèle intégré de TUI.
+      </p>
+      <p>
+        TUI dispose d’atouts (intégration, contrôle de l’offre, marque forte), mais sa performance financière reste limitée
+        par une marge faible et une forte dépendance au levier financier.
+      </p>
+      <p>
+        Pour renforcer sa position, TUI doit continuer à :
+      </p>
+      <ul>
+        <li>améliorer son efficacité opérationnelle,</li>
+        <li>optimiser l’utilisation de ses actifs,</li>
+        <li>maîtriser son endettement,</li>
+        <li>et accélérer sa transformation digitale.</li>
+      </ul>
+      <p>
+        Cette analyse est donc un outil utile pour évaluer si les stratégies mises en œuvre par TUI vont dans le bon sens
+        par rapport aux performances de ses principaux concurrents.
+      </p>
+    </section>
+
+    <footer>
+      Étude de cas – Partie 3 · Modèle DuPont – TUI vs Booking vs Expedia
+    </footer>
+  </div>
+
+  <script>
+    // Fade-in on scroll
+    const fadeElements = document.querySelectorAll('.fade-in');
+
+    function fadeInOnScroll() {
+      fadeElements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight - 80) {
+          el.classList.add('visible');
+        }
+      });
+    }
+
+    window.addEventListener('scroll', fadeInOnScroll);
+    window.addEventListener('load', fadeInOnScroll);
+
+    // Toggle sections
+    document.querySelectorAll('.section-toggle').forEach((section) => {
+      const header = section.querySelector('.section-header');
+      header.addEventListener('click', () => {
+        section.classList.toggle('open');
+      });
+    });
+
+    
+    const title = document.querySelector('header h1');
+    const originalText = title.textContent;
+    title.textContent = "";
+    let i = 0;
+    function typing() {
+      if (i < originalText.length) {
+        title.textContent += originalText.charAt(i);
+        i++;
+        setTimeout(typing, 55);
+      }
+    }
+    typing();
+
+  </script>
+</body>
+</html>
